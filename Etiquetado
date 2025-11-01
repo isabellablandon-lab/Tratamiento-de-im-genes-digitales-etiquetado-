@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Procesamiento Morfológico - Closing</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        .content {
+            padding: 40px;
+        }
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9ff;
+            margin-bottom: 30px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 30px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .upload-btn:hover {
+            transform: scale(1.05);
+        }
+        .controls {
+            margin: 30px 0;
+            padding: 25px;
+            background: #f8f9ff;
+            border-radius: 15px;
+        }
+        .control-group {
+            margin-bottom: 25px;
+        }
+        .control-group label {
+            display: block;
+            color: #667eea;
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+        }
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+        .control-group input[type="number"] {
+            width: 120px;
+            padding: 10px 15px;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            text-align: center;
+            color: #667eea;
+        }
+        .control-group input[type="number"]:focus {
+            outline: none;
+            border-color: #764ba2;
+        }
+        .value-display {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-left: 15px;
+        }
+        .processing-area {
+            display: none;
+            margin-top: 30px;
+        }
+        .images-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        @media (max-width: 1200px) {
+            .images-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 768px) {
+            .images-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .image-box {
+            text-align: center;
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .image-box h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+        .image-box canvas {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            background: white;
+        }
+        .image-info {
+            margin-top: 12px;
+            font-size: 0.9em;
+            color: #666;
+            padding: 8px;
+            background: white;
+            border-radius: 8px;
+        }
+        .button-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 15px 35px;
+            border: none;
+            border-radius: 30px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+        .download-btn {
+            background: #10b981;
+            color: white;
+            flex: 1;
+        }
+        .download-btn:hover {
+            background: #059669;
+            transform: scale(1.02);
+        }
+        .new-btn {
+            background: #f59e0b;
+            color: white;
+            flex: 1;
+        }
+        .new-btn:hover {
+            background: #d97706;
+            transform: scale(1.02);
+        }
+        .info-box {
+            margin-top: 20px;
+            padding: 20px;
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            border-radius: 8px;
+        }
+        .info-box h4 {
+            color: #92400e;
+            margin-bottom: 8px;
+        }
+        .info-box p {
+            color: #78350f;
+            font-size: 0.95em;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔬 Procesamiento Morfológico - Closing</h1>
+            <p>Convierte a binario y aplica operación de cierre morfológico</p>
+        </div>
+        <div class="content">
+            <div class="upload-area" id="uploadArea" onclick="document.getElementById('imageInput').click()">
+                <h3>📸 Selecciona o arrastra una imagen aquí</h3>
+                <p style="margin: 15px 0; color: #666;">Formatos: JPG, PNG, GIF</p>
+                <input type="file" id="imageInput" accept="image/*">
+                <button type="button" class="upload-btn">Elegir Imagen</button>
+            </div>
+            
+            <div class="controls" id="controls" style="display: none;">
+                <div class="control-group">
+                    <label>
+                        🎚️ Umbral de Binarización: 
+                        <span class="value-display" id="thresholdValue">128</span>
+                    </label>
+                    <input type="range" id="thresholdSlider" min="0" max="255" value="128">
+                </div>
+                
+                <div class="control-group">
+                    <label>
+                        📏 Tamaño del Elemento Estructurante (Kernel): 
+                        <span class="value-display" id="kernelValue">5</span>
+                    </label>
+                    <input type="range" id="kernelSlider" min="3" max="15" value="5" step="2">
+                </div>
+                
+                <div class="control-group" id="labelSelectorGroup" style="display: none;">
+                    <label>
+                        🎯 Seleccionar Etiqueta (Objeto): 
+                        <input type="number" id="labelSelector" min="1" value="1">
+                    </label>
+                    <p style="margin-top: 8px; color: #666; font-size: 0.9em;">
+                        Total de objetos detectados: <strong id="totalLabels">0</strong>
+                    </p>
+                </div>
+                
+                <div class="info-box">
+                    <h4>💡 ¿Qué es el Closing, BWLabel y Extracción de Objetos?</h4>
+                    <p>
+                        El <strong>closing</strong> es una operación morfológica que consiste en aplicar primero una <strong>dilatación</strong> y luego una <strong>erosión</strong> con el mismo elemento estructurante. 
+                        Es útil para: <strong>(1)</strong> Rellenar huecos pequeños, <strong>(2)</strong> Conectar objetos cercanos, <strong>(3)</strong> Suavizar contornos.
+                        <br><br>
+                        <strong>BWLabel</strong> es un algoritmo de etiquetado de componentes conectados que identifica y numera cada región u objeto separado en la imagen binaria. 
+                        Utiliza conectividad de 8 vecinos. El resultado en <strong>falso color</strong> asigna un color único a cada componente para visualizarlos fácilmente.
+                        <br><br>
+                        La <strong>extracción de objetos</strong> genera una máscara binaria para el objeto seleccionado y la aplica a la imagen original en color, 
+                        permitiendo aislar y visualizar objetos individuales sobre fondo negro.
+                    </p>
+                </div>
+            </div>
+            
+            <div class="processing-area" id="processingArea">
+                <div class="images-grid">
+                    <div class="image-box">
+                        <h3>🖼️ Original</h3>
+                        <canvas id="originalCanvas"></canvas>
+                        <div class="image-info" id="originalInfo"></div>
+                    </div>
+                    <div class="image-box">
+                        <h3>⚫ Escala de Grises</h3>
+                        <canvas id="grayscaleCanvas"></canvas>
+                        <div class="image-info">Conversión a monocromático</div>
+                    </div>
+                    <div class="image-box">
+                        <h3>◼️ Imagen Binaria</h3>
+                        <canvas id="binaryCanvas"></canvas>
+                        <div class="image-info" id="binaryInfo"></div>
+                    </div>
+                    <div class="image-box">
+                        <h3>🔄 Closing Aplicado</h3>
+                        <canvas id="closingCanvas"></canvas>
+                        <div class="image-info" id="closingInfo"></div>
+                    </div>
+                    <div class="image-box">
+                        <h3>🏷️ Etiquetado (BWLabel)</h3>
+                        <canvas id="labelCanvas"></canvas>
+                        <div class="image-info" id="labelInfo"></div>
+                    </div>
+                    <div class="image-box">
+                        <h3>🎨 Falso Color</h3>
+                        <canvas id="colorCanvas"></canvas>
+                        <div class="image-info" id="colorInfo"></div>
+                    </div>
+                    <div class="image-box">
+                        <h3>🎭 Máscara del Objeto</h3>
+                        <canvas id="maskCanvas"></canvas>
+                        <div class="image-info" id="maskInfo"></div>
+                    </div>
+                    <div class="image-box">
+                        <h3>✨ Objeto Extraído</h3>
+                        <canvas id="extractedCanvas"></canvas>
+                        <div class="image-info" id="extractedInfo"></div>
+                    </div>
+                </div>
+                
+                <div class="button-group">
+                    <button class="btn download-btn" id="downloadBtn">⬇️ Descargar Resultado</button>
+                    <button class="btn new-btn" id="newBtn">🔄 Nueva Imagen</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let currentImage = null;
+        let grayscaleData = null;
+        let labelMatrix = null;
+        let numLabels = 0;
+        
+        const imageInput = document.getElementById('imageInput');
+        const uploadArea = document.getElementById('uploadArea');
+        const controls = document.getElementById('controls');
+        const processingArea = document.getElementById('processingArea');
+        const thresholdSlider = document.getElementById('thresholdSlider');
+        const kernelSlider = document.getElementById('kernelSlider');
+        const labelSelector = document.getElementById('labelSelector');
+        const labelSelectorGroup = document.getElementById('labelSelectorGroup');
+        const thresholdValue = document.getElementById('thresholdValue');
+        const kernelValue = document.getElementById('kernelValue');
+        const totalLabels = document.getElementById('totalLabels');
+        
+        const originalCanvas = document.getElementById('originalCanvas');
+        const grayscaleCanvas = document.getElementById('grayscaleCanvas');
+        const binaryCanvas = document.getElementById('binaryCanvas');
+        const closingCanvas = document.getElementById('closingCanvas');
+        const labelCanvas = document.getElementById('labelCanvas');
+        const colorCanvas = document.getElementById('colorCanvas');
+        const maskCanvas = document.getElementById('maskCanvas');
+        const extractedCanvas = document.getElementById('extractedCanvas');
+        
+        const originalInfo = document.getElementById('originalInfo');
+        const binaryInfo = document.getElementById('binaryInfo');
+        const closingInfo = document.getElementById('closingInfo');
+        const labelInfo = document.getElementById('labelInfo');
+        const colorInfo = document.getElementById('colorInfo');
+        const maskInfo = document.getElementById('maskInfo');
+        const extractedInfo = document.getElementById('extractedInfo');
+        
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.opacity = '0.8';
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.opacity = '1';
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.opacity = '1';
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                handleImage(file);
+            }
+        });
+        
+        imageInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                handleImage(file);
+            }
+        });
+        
+        thresholdSlider.addEventListener('input', (e) => {
+            thresholdValue.textContent = e.target.value;
+            if (currentImage) processImage();
+        });
+        
+        kernelSlider.addEventListener('input', (e) => {
+            kernelValue.textContent = e.target.value;
+            if (currentImage) processImage();
+        });
+        
+        labelSelector.addEventListener('input', (e) => {
+            if (currentImage && labelMatrix) {
+                const selectedLabel = parseInt(e.target.value);
+                if (selectedLabel >= 1 && selectedLabel <= numLabels) {
+                    extractObject(selectedLabel);
+                }
+            }
+        });
+        
+        function handleImage(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    currentImage = img;
+                    controls.style.display = 'block';
+                    processingArea.style.display = 'block';
+                    uploadArea.style.display = 'none';
+                    processImage();
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function processImage() {
+            const img = currentImage;
+            const threshold = parseInt(thresholdSlider.value);
+            const kernelSize = parseInt(kernelSlider.value);
+            
+            // Original
+            originalCanvas.width = img.width;
+            originalCanvas.height = img.height;
+            const originalCtx = originalCanvas.getContext('2d');
+            originalCtx.drawImage(img, 0, 0);
+            originalInfo.textContent = `${img.width}×${img.height} px`;
+            
+            // Grayscale
+            grayscaleCanvas.width = img.width;
+            grayscaleCanvas.height = img.height;
+            const grayCtx = grayscaleCanvas.getContext('2d');
+            grayCtx.drawImage(img, 0, 0);
+            
+            const grayImageData = grayCtx.getImageData(0, 0, img.width, img.height);
+            const grayData = grayImageData.data;
+            
+            for (let i = 0; i < grayData.length; i += 4) {
+                const gray = 0.21 * grayData[i] + 0.72 * grayData[i + 1] + 0.07 * grayData[i + 2];
+                grayData[i] = grayData[i + 1] = grayData[i + 2] = gray;
+            }
+            grayCtx.putImageData(grayImageData, 0, 0);
+            
+            // Binary
+            binaryCanvas.width = img.width;
+            binaryCanvas.height = img.height;
+            const binaryCtx = binaryCanvas.getContext('2d');
+            const binaryImageData = binaryCtx.createImageData(img.width, img.height);
+            const binaryData = binaryImageData.data;
+            
+            const binaryMatrix = [];
+            for (let y = 0; y < img.height; y++) {
+                binaryMatrix[y] = [];
+                for (let x = 0; x < img.width; x++) {
+                    const i = (y * img.width + x) * 4;
+                    // Invertir la binarización: blanco -> negro, negro -> blanco
+                    const value = grayData[i] > threshold ? 0 : 255;
+                    binaryMatrix[y][x] = value;
+                    binaryData[i] = binaryData[i + 1] = binaryData[i + 2] = value;
+                    binaryData[i + 3] = 255;
+                }
+            }
+            binaryCtx.putImageData(binaryImageData, 0, 0);
+            binaryInfo.textContent = `Umbral: ${threshold} (Invertida)`;
+            
+            // Closing (Dilation + Erosion) sobre imagen invertida
+            const dilated = dilate(binaryMatrix, kernelSize);
+            const closed = erode(dilated, kernelSize);
+            
+            closingCanvas.width = img.width;
+            closingCanvas.height = img.height;
+            const closingCtx = closingCanvas.getContext('2d');
+            const closingImageData = closingCtx.createImageData(img.width, img.height);
+            const closingData = closingImageData.data;
+            
+            for (let y = 0; y < img.height; y++) {
+                for (let x = 0; x < img.width; x++) {
+                    const i = (y * img.width + x) * 4;
+                    const value = closed[y][x];
+                    closingData[i] = closingData[i + 1] = closingData[i + 2] = value;
+                    closingData[i + 3] = 255;
+                }
+            }
+            closingCtx.putImageData(closingImageData, 0, 0);
+            closingInfo.textContent = `Kernel: ${kernelSize}×${kernelSize}`;
+            
+            // BWLabel - Etiquetado de componentes conectados
+            const labelResult = bwlabel(closed);
+            labelMatrix = labelResult.labels;
+            numLabels = labelResult.numLabels;
+            
+            // Mostrar matriz de etiquetas normalizada
+            labelCanvas.width = img.width;
+            labelCanvas.height = img.height;
+            const labelCtx = labelCanvas.getContext('2d');
+            const labelImageData = labelCtx.createImageData(img.width, img.height);
+            const labelData = labelImageData.data;
+            
+            for (let y = 0; y < img.height; y++) {
+                for (let x = 0; x < img.width; x++) {
+                    const i = (y * img.width + x) * 4;
+                    const value = labelMatrix[y][x] > 0 ? (labelMatrix[y][x] * 255 / numLabels) : 0;
+                    labelData[i] = labelData[i + 1] = labelData[i + 2] = value;
+                    labelData[i + 3] = 255;
+                }
+            }
+            labelCtx.putImageData(labelImageData, 0, 0);
+            labelInfo.textContent = `${numLabels} componentes detectados`;
+            
+            // Actualizar selector de etiquetas
+            totalLabels.textContent = numLabels;
+            labelSelector.max = numLabels;
+            if (numLabels > 0) {
+                labelSelectorGroup.style.display = 'block';
+                labelSelector.value = 1;
+            } else {
+                labelSelectorGroup.style.display = 'none';
+            }
+            
+            // Falso color - Asignar colores únicos a cada etiqueta
+            colorCanvas.width = img.width;
+            colorCanvas.height = img.height;
+            const colorCtx = colorCanvas.getContext('2d');
+            const colorImageData = colorCtx.createImageData(img.width, img.height);
+            const colorData = colorImageData.data;
+            
+            // Generar colores únicos para cada etiqueta
+            const colors = generateColors(numLabels);
+            
+            for (let y = 0; y < img.height; y++) {
+                for (let x = 0; x < img.width; x++) {
+                    const i = (y * img.width + x) * 4;
+                    const label = labelMatrix[y][x];
+                    if (label > 0) {
+                        const color = colors[label - 1];
+                        colorData[i] = color.r;
+                        colorData[i + 1] = color.g;
+                        colorData[i + 2] = color.b;
+                    } else {
+                        colorData[i] = colorData[i + 1] = colorData[i + 2] = 0;
+                    }
+                    colorData[i + 3] = 255;
+                }
+            }
+            colorCtx.putImageData(colorImageData, 0, 0);
+            colorInfo.textContent = `Cada color = 1 componente`;
+            
+            // Extraer primer objeto automáticamente
+            if (numLabels > 0) {
+                extractObject(1);
+            }
+        }
+        
+        function extractObject(selectedLabel) {
+            const img = currentImage;
+            
+            // Crear máscara binaria para el objeto seleccionado
+            maskCanvas.width = img.width;
+            maskCanvas.height = img.height;
+            const maskCtx = maskCanvas.getContext('2d');
+            const maskImageData = maskCtx.createImageData(img.width, img.height);
+            const maskData = maskImageData.data;
+            
+            for (let y = 0; y < img.height; y++) {
+                for (let x = 0; x < img.width; x++) {
+                    const i = (y * img.width + x) * 4;
+                    const value = labelMatrix[y][x] === selectedLabel ? 255 : 0;
+                    maskData[i] = maskData[i + 1] = maskData[i + 2] = value;
+                    maskData[i + 3] = 255;
+                }
+            }
+            maskCtx.putImageData(maskImageData, 0, 0);
+            maskInfo.textContent = `Máscara del objeto #${selectedLabel}`;
+            
+            // Aplicar máscara a imagen original en color
+            extractedCanvas.width = img.width;
+            extractedCanvas.height = img.height;
+            const extractedCtx = extractedCanvas.getContext('2d');
+            extractedCtx.drawImage(img, 0, 0);
+            
+            const extractedImageData = extractedCtx.getImageData(0, 0, img.width, img.height);
+            const extractedData = extractedImageData.data;
+            
+            for (let y = 0; y < img.height; y++) {
+                for (let x = 0; x < img.width; x++) {
+                    const i = (y * img.width + x) * 4;
+                    if (labelMatrix[y][x] !== selectedLabel) {
+                        // Poner fondo negro donde no está el objeto
+                        extractedData[i] = extractedData[i + 1] = extractedData[i + 2] = 0;
+                    }
+                }
+            }
+            extractedCtx.putImageData(extractedImageData, 0, 0);
+            extractedInfo.textContent = `Objeto #${selectedLabel} aislado`;
+        }
+        
+        function dilate(matrix, kernelSize) {
+            const height = matrix.length;
+            const width = matrix[0].length;
+            const result = [];
+            const offset = Math.floor(kernelSize / 2);
+            
+            for (let y = 0; y < height; y++) {
+                result[y] = [];
+                for (let x = 0; x < width; x++) {
+                    let maxVal = 0;
+                    for (let ky = -offset; ky <= offset; ky++) {
+                        for (let kx = -offset; kx <= offset; kx++) {
+                            const ny = y + ky;
+                            const nx = x + kx;
+                            if (ny >= 0 && ny < height && nx >= 0 && nx < width) {
+                                maxVal = Math.max(maxVal, matrix[ny][nx]);
+                            }
+                        }
+                    }
+                    result[y][x] = maxVal;
+                }
+            }
+            return result;
+        }
+        
+        function erode(matrix, kernelSize) {
+            const height = matrix.length;
+            const width = matrix[0].length;
+            const result = [];
+            const offset = Math.floor(kernelSize / 2);
+            
+            for (let y = 0; y < height; y++) {
+                result[y] = [];
+                for (let x = 0; x < width; x++) {
+                    let minVal = 255;
+                    for (let ky = -offset; ky <= offset; ky++) {
+                        for (let kx = -offset; kx <= offset; kx++) {
+                            const ny = y + ky;
+                            const nx = x + kx;
+                            if (ny >= 0 && ny < height && nx >= 0 && nx < width) {
+                                minVal = Math.min(minVal, matrix[ny][nx]);
+                            }
+                        }
+                    }
+                    result[y][x] = minVal;
+                }
+            }
+            return result;
+        }
+        
+        function bwlabel(matrix) {
+            const height = matrix.length;
+            const width = matrix[0].length;
+            const labels = Array(height).fill(0).map(() => Array(width).fill(0));
+            let currentLabel = 0;
+            
+            // 8-connectivity labeling usando flood fill
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    if (matrix[y][x] > 0 && labels[y][x] === 0) {
+                        currentLabel++;
+                        floodFill(matrix, labels, x, y, currentLabel);
+                    }
+                }
+            }
+            
+            return { labels: labels, numLabels: currentLabel };
+        }
+        
+        function floodFill(matrix, labels, x, y, label) {
+            const height = matrix.length;
+            const width = matrix[0].length;
+            const stack = [[x, y]];
+            
+            while (stack.length > 0) {
+                const [cx, cy] = stack.pop();
+                
+                if (cx < 0 || cx >= width || cy < 0 || cy >= height) continue;
+                if (matrix[cy][cx] === 0 || labels[cy][cx] !== 0) continue;
+                
+                labels[cy][cx] = label;
+                
+                // 8-connectivity
+                stack.push([cx + 1, cy]);
+                stack.push([cx - 1, cy]);
+                stack.push([cx, cy + 1]);
+                stack.push([cx, cy - 1]);
+                stack.push([cx + 1, cy + 1]);
+                stack.push([cx + 1, cy - 1]);
+                stack.push([cx - 1, cy + 1]);
+                stack.push([cx - 1, cy - 1]);
+            }
+        }
+        
+        function generateColors(numColors) {
+            const colors = [];
+            for (let i = 0; i < numColors; i++) {
+                const hue = (i * 137.5) % 360; // Golden angle para distribución uniforme
+                const color = hslToRgb(hue / 360, 0.8, 0.6);
+                colors.push(color);
+            }
+            return colors;
+        }
+        
+        function hslToRgb(h, s, l) {
+            let r, g, b;
+            
+            if (s === 0) {
+                r = g = b = l;
+            } else {
+                const hue2rgb = (p, q, t) => {
+                    if (t < 0) t += 1;
+                    if (t > 1) t -= 1;
+                    if (t < 1/6) return p + (q - p) * 6 * t;
+                    if (t < 1/2) return q;
+                    if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+                    return p;
+                };
+                
+                const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+                const p = 2 * l - q;
+                r = hue2rgb(p, q, h + 1/
+
+3);
+                g = hue2rgb(p, q, h);
+                b = hue2rgb(p, q, h - 1/3);
+            }
+            
+            return {
+                r: Math.round(r * 255),
+                g: Math.round(g * 255),
+                b: Math.round(b * 255)
+            };
+        }
+        
+        function resetForm() {
+            currentImage = null;
+            labelMatrix = null;
+            numLabels = 0;
+            controls.style.display = 'none';
+            processingArea.style.display = 'none';
+            labelSelectorGroup.style.display = 'none';
+            uploadArea.style.display = 'block';
+            imageInput.value = '';
+        }
+        
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = 'objeto_extraido.png';
+            link.href = extractedCanvas.toDataURL();
+            link.click();
+        });
+        
+        document.getElementById('newBtn').addEventListener('click', resetForm);
+    </script>
+</body>
+</html>
+```
+
+---
+
+## 📋 Pasos para subirlo a GitHub:
+
+1. **En GitHub:**
+   - Crea un nuevo repositorio
+   - Dale un nombre (ejemplo: `procesamiento-imagenes`)
+   - Márcalo como **público**
+   - Click en "Create repository"
+
+2. **Sube el archivo:**
+   - Click en "uploading an existing file"
+   - Copia TODO el código de arriba
+   - Pégalo en un archivo de texto
+   - Guárdalo como **`index.html`** (importante: debe llamarse así)
+   - Arrastra el archivo a GitHub
+   - Click en "Commit changes"
+
+3. **Activa GitHub Pages:**
+   - Ve a **Settings** (Configuración)
+   - En el menú izquierdo, busca **Pages**
+   - En "Branch" selecciona **main**
+   - Click en **Save**
+   - Espera 1-2 minutos
+
+4. **¡Listo!** Tu página estará en:
+```
+   https://tu-usuario.github.io/procesamiento-imagenes
